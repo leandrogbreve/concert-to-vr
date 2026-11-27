@@ -11,7 +11,8 @@ show:
 fonte:
   # "arquivos_por_musica": um arquivo por música em 00_rip/, numerado na ordem do show
   # "arquivo_unico": o show inteiro em um arquivo; usar os tempos de "inicio" na setlist
-  tipo: arquivos_por_musica
+  tipo: arquivo_unico
+  arquivo: 00_rip/show_completo.mp4   # renomeie o arquivo para este nome, ou ajuste aqui
 
 video:
   resolucao_saida: 1920x1080
@@ -19,29 +20,30 @@ video:
   formato_3d: sbs_full        # 3840x1080, lado a lado
   profundidade_3d: 1.0        # ajustar depois do teste no óculos
 
-# Ordem do DVD. Os nomes dos arquivos em 00_rip/ devem começar com o número.
-# A confirmar com os arquivos que você tiver.
+# Ordem do DVD. "inicio" = tempo no arquivo (hh:mm:ss) em que a música começa.
+# O fim de cada música é o início da próxima; falas e aplausos entre elas são mantidos.
+# Tempos a preencher com as marcações do usuário.
 setlist:
-  - { n: 1,  musica: Nutshell }
-  - { n: 2,  musica: Brother }
-  - { n: 3,  musica: No Excuses }
-  - { n: 4,  musica: Sludge Factory }
-  - { n: 5,  musica: Down in a Hole }
-  - { n: 6,  musica: Angry Chair }
-  - { n: 7,  musica: Rooster }
-  - { n: 8,  musica: Got Me Wrong }
-  - { n: 9,  musica: Heaven Beside You }
-  - { n: 10, musica: Would? }
-  - { n: 11, musica: Frogs }
-  - { n: 12, musica: Over Now }
-  - { n: 13, musica: The Killer Is Me }
+  - { n: 1,  musica: "Nutshell",        inicio: "" }
+  - { n: 2,  musica: "Brother",         inicio: "" }
+  - { n: 3,  musica: "No Excuses",      inicio: "" }
+  - { n: 4,  musica: "Sludge Factory",  inicio: "" }
+  - { n: 5,  musica: "Down in a Hole",  inicio: "" }
+  - { n: 6,  musica: "Angry Chair",     inicio: "" }
+  - { n: 7,  musica: "Rooster",         inicio: "" }
+  - { n: 8,  musica: "Got Me Wrong",    inicio: "" }
+  - { n: 9,  musica: "Heaven Beside You", inicio: "" }
+  - { n: 10, musica: "Would?",          inicio: "" }
+  - { n: 11, musica: "Frogs",           inicio: "" }
+  - { n: 12, musica: "Over Now",        inicio: "" }
+  - { n: 13, musica: "The Killer Is Me", inicio: "" }
 
 # Preenchido na Fase 2. Posições em metros: x = esquerda(-)/direita(+) de quem olha,
 # y = altura, z = distância a partir da sua cadeira. A confirmar com imagens do palco.
 audio: []
 
 transicao:
-  aplausos_entre_musicas_s: 4  # usado quando a fonte é um arquivo por música
+  aplausos_entre_musicas_s: 4  # só usado quando a fonte é um arquivo por música
 
 cenario:
   tipo: gerado                # gerado (Blender) ou splat
