@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concert to VR · Player</title>
+<style>
+/*
+VOICE: poltrona de teatro no escuro; poucas palavras, controles discretos.
+IDEA: o palco é a página; os controles são o programa do show dobrado no colo.
+PICTURE: a cena 3D ocupa a tela inteira, do seu lugar na plateia.
+COLOUR and TYPE: preto de sala, luz de vela #ffb35c como acento, texto marfim; Fraunces nos títulos, Inter no resto.
+LAYOUT: cena em tela cheia; barra inferior com pacote, música, tocar, -10 s, tempo e VR.
+*/
+:root{color-scheme:dark;--bg:#07060a;--ink:#f3ead9;--dim:#a89c8a;--vela:#ffb35c;--painel:rgba(14,11,16,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#cena{position:fixed;inset:0;touch-action:none;cursor:grab}
+#cena:active{cursor:grabbing}
+.topo{position:fixed;top:0;left:0;right:0;padding:14px max(4vw,14px);display:flex;gap:12px;align-items:baseline;pointer-events:none;background:linear-gradient(#07060acc,#07060a00)}
+.topo h1{font:600 20px/1.1 Fraunces,Georgia,serif;margin:0}
+.topo span{color:var(--dim);font-size:14px}
+.barra{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(960px,calc(100% - 20px));
+  background:var(--painel);backdrop-filter:blur(10px);border:1px solid #ffffff1a;border-radius:16px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,label.botao{font:500 15px/1 Inter,system-ui,sans-serif;color:var(--ink);background:#ffffff12;border:1px solid #ffffff24;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,label.botao:focus-within{outline:2px solid var(--vela);outline-offset:2px}
+button.prim{background:var(--vela);color:#1a1006;border-color:var(--vela);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+label.botao{display:inline-flex;align-items:center}
+label.botao input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:220px}
+.tempo{font-variant-numeric:tabular-nums;color:var(--dim);min-width:92px;text-align:right;margin-left:auto}
+#aviso{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));background:var(--painel);border:1px solid #ffffff1f;border-radius:16px;padding:20px 22px;text-align:left}
+#aviso h2{font:600 22px/1.15 Fraunces,Georgia,serif;margin:0 0 8px}
+#aviso p{margin:6px 0;color:var(--dim);font-size:15px}
+#aviso b{color:var(--ink)}
+#status{position:fixed;top:52px;left:max(4vw,14px);color:var(--vela);font-size:14px;pointer-events:none}
+.esconde{display:none!important}
+@media (max-width:600px){.topo h1{font-size:17px}.tempo{min-width:0;width:100%;text-align:center;margin:0}select{max-width:none;flex:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="cena" aria-label="Palco do show visto do seu lugar"></canvas>
+<header class="topo"><h1 id="titulo">Concert to VR</h1><span id="subtitulo">palco de exemplo</span></header>
+<div id="status" role="status"></div>
+<div id="aviso">
+  <h2>Você está na primeira fila</h2>
+  <p><b>Olhar em volta:</b> arraste com o mouse ou o dedo. Role ou faça pinça para aproximar.</p>
+  <p><b>Abrir um show:</b> toque em <b>Abrir pacote</b> e escolha o <b>.zip</b> gerado pelo notebook 06_pacote.</p>
+  <p><b>Som:</b> use fones; cada instrumento vem do lugar do músico.</p>
+  <p><b>Quest:</b> abra no navegador do óculos e toque em <b>Entrar em VR</b>.</p>
+  <button class="prim" id="ok">Começar</button>
+</div>
+<nav class="barra" aria-label="Controles">
+  <label class="botao">Abrir pacote<input type="file" id="arquivo" accept=".zip,application/zip"></label>
+  <select id="musica" aria-label="Música" disabled><option>Sem pacote</option></select>
+  <button id="tocar" class="prim" disabled>Tocar</button>
+  <button id="voltar" disabled aria-label="Voltar 10 segundos">−10 s</button>
+  <button id="vr" class="esconde">Entrar em VR</button>
+  <span class="tempo" id="tempo">0:00 / 0:00</span>
+</nav>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+{
+const $ = id => document.getElementById(id);
+const status = t => { $('status').textContent = t || ''; };
+const fmt = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+// ---------- cena
+const canvas = $('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.xr.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050407);
+scene.add(new THREE.HemisphereLight(0x6070ff, 0x100806, 0.35));
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 200);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const listener = new THREE.AudioListener(); camera.add(listener);
+let palco = null;
+
+// Coordenadas do pacote: x direita, y altura, z para o fundo do palco. No glTF/three o fundo é -z.
+const P = (x, y, z) => new THREE.Vector3(x, y, -z);
+let lugar = { x: 0.2, z: -3.0, altura_olhos: 1.2 };
+function posicionar() { rig.position.copy(P(lugar.x, renderer.xr.isPresenting ? 0 : lugar.altura_olhos, lugar.z)); }
+
+// ---------- olhar em volta (arrastar / pinça / roda)
+let yaw = 0, pitch = -0.05, fov = 70;
+const limiteYaw = () => (campo >= 360 ? Math.PI : Math.PI * 0.55);
+let campo = 180;
+const toques = new Map(); let pinca0 = 0, fov0 = fov;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]);
+  if (toques.size === 2) { const [a, b] = [...toques.values()]; pinca0 = Math.hypot(a[0] - b[0], a[1] - b[1]); fov0 = fov; } });
+canvas.addEventListener('pointermove', e => {
+  if (!toques.has(e.pointerId)) return;
+  const [px, py] = toques.get(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]);
+  if (toques.size === 2) { const [a, b] = [...toques.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); fov = THREE.MathUtils.clamp(fov0 * pinca0 / d, 35, 95); return; }
+  const k = (fov / 70) * 0.005;
+  yaw = THREE.MathUtils.clamp(yaw + (e.clientX - px) * k, -limiteYaw(), limiteYaw());
+  pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * k, -1.2, 1.2);
+});
+const solta = e => toques.delete(e.pointerId);
+canvas.addEventListener('pointerup', solta); canvas.addEventListener('pointercancel', solta);
+canvas.addEventListener('wheel', e => { e.preventDefault(); fov = THREE.MathUtils.clamp(fov + e.deltaY * 0.03, 35, 95); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') yaw = Math.min(yaw + 0.08, limiteYaw());
+  if (e.key === 'ArrowRight') yaw = Math.max(yaw - 0.08, -limiteYaw());
+  if (e.key === ' ' && !$('tocar').disabled && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); alternar(); }
+});
+
+function redimensionar() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', redimensionar); redimensionar();
+
+// ---------- palco
+const loader = new GLTFLoader();
+function trocarPalco(gltf) {
+  if (palco) scene.remove(palco);
+  palco = gltf.scene;
+  palco.traverse(o => {
+    if (o.isLight) { o.intensity *= o.isSpotLight ? 0.0006 : 0.012; o.decay = 2; }
+    if (o.isMesh && o.material && o.material.emissive && /vela|chama|lava|ponto/.test(o.material.name || '')) velas.push(o);
+  });
+  scene.add(palco);
+}
+const velas = [];
+// palco de exemplo (demo/palco.js define window.PALCO_DEMO_B64)
+new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'demo/palco.js'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); })
+  .then(() => Uint8Array.from(atob(window.PALCO_DEMO_B64), c => c.charCodeAt(0)).buffer)
+  .then(buf => { if (!show) loader.parse(buf, '', trocarPalco); delete window.PALCO_DEMO_B64; })
+  .catch(() => status('Palco de exemplo indisponível; abra um pacote.'));
+
+// ---------- pacote (.zip lido por partes, sem carregar tudo na memória)
+async function abrirZip(file) {
+  const tam = file.size, cauda = new DataView(await file.slice(Math.max(0, tam - 65557)).arrayBuffer());
+  let fim = -1;
+  for (let i = cauda.byteLength - 22; i >= 0; i--) if (cauda.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+  if (fim < 0) throw new Error('zip inválido');
+  const n = cauda.getUint16(fim + 10, true), cdTam = cauda.getUint32(fim + 12, true), cdIni = cauda.getUint32(fim + 16, true);
+  const cd = new DataView(await file.slice(cdIni, cdIni + cdTam).arrayBuffer()), dec = new TextDecoder();
+  const itens = {};
+  for (let k = 0, o = 0; k < n; k++) {
+    const metodo = cd.getUint16(o + 10, true), comp = cd.getUint32(o + 20, true);
+    const ln = cd.getUint16(o + 28, true), le = cd.getUint16(o + 30, true), lc = cd.getUint16(o + 32, true), local = cd.getUint32(o + 42, true);
+    const nome = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + o + 46, ln));
+    itens[nome] = { metodo, comp, local };
+    o += 46 + ln + le + lc;
+  }
+  const blob = async (nome, tipo) => {
+    const it = itens[nome]; if (!it) return null;
+    const h = new DataView(await file.slice(it.local, it.local + 30).arrayBuffer());
+    const ini = it.local + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    let b = file.slice(ini, ini + it.comp);
+    if (it.metodo === 8) b = await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    return new Blob([b], { type: tipo || '' });
+  };
+  return { nomes: Object.keys(itens), blob };
+}
+
+let show = null, arquivos = {}, faixas = [], clipes = [], musicaAtual = null, tocando = false, zipAtual = null, raiz = '';
+const urlDe = async (caminho, tipo) => {
+  if (arquivos[caminho]) return arquivos[caminho];
+  const b = await zipAtual.blob(raiz + caminho, tipo); if (!b) return null;
+  return (arquivos[caminho] = URL.createObjectURL(b));
+};
+$('arquivo').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    status('Abrindo pacote…');
+    zipAtual = await abrirZip(f);
+    raiz = zipAtual.nomes.find(n => n.endsWith('show.json')).replace('show.json', '');
+    show = JSON.parse(await (await zipAtual.blob(raiz + 'show.json')).text());
+    Object.values(arquivos).forEach(URL.revokeObjectURL); arquivos = {};
+    lugar = show.lugar || lugar; campo = show.campo || 180; posicionar();
+    $('titulo').textContent = show.nome; $('subtitulo').textContent = [show.local, show.data].filter(Boolean).join(' · ');
+    status('Carregando palco…');
+    const glb = await (await zipAtual.blob(raiz + show.palco)).arrayBuffer();
+    await new Promise((ok, erro) => loader.parse(glb, '', g => { trocarPalco(g); ok(); }, erro));
+    $('musica').innerHTML = show.musicas.map((m, i) => `<option value="${i}">${m.n}. ${escapar(m.nome)}</option>`).join('');
+    $('musica').disabled = false;
+    await escolherMusica(0);
+  } catch (err) { console.error(err); status('Não consegui abrir este pacote. Ele foi gerado pelo 06_pacote?'); }
+});
+const escapar = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+$('musica').addEventListener('change', e => escolherMusica(+e.target.value));
+
+async function escolherMusica(i) {
+  parar(); limparAudio(); limparClipes();
+  musicaAtual = show.musicas[i];
+  status('Carregando áudio…');
+  for (const fx of show.faixas) {
+    const rel = musicaAtual.audio[fx.faixa]; if (!rel) continue;
+    const el = new Audio(await urlDe(rel, 'audio/ogg')); el.preload = 'auto'; el.crossOrigin = 'anonymous';
+    const fontes = [];
+    if (fx.espacial) {
+      for (const p of fx.posicoes) {
+        const a = new THREE.PositionalAudio(listener);
+        a.setMediaElementSource(el); a.setRefDistance(2.5); a.setRolloffFactor(1); a.panner.panningModel = 'HRTF';
+        a.setVolume(fx.ganho ?? 1); a.position.copy(P(p[0], p[1], p[2])); scene.add(a); fontes.push(a);
+        break; // um elemento de mídia só pode alimentar uma fonte; a primeira posição manda
+      }
+    } else {
+      const a = new THREE.Audio(listener); a.setMediaElementSource(el); a.setVolume(fx.ganho ?? 0.8); fontes.push(a);
+    }
+    faixas.push({ el, fontes });
+  }
+  // recortes da banda
+  if (musicaAtual.banda) for (const [nome, lista] of Object.entries(musicaAtual.banda))
+    for (const c of lista) clipes.push({ ...c, nome, mesh: null, video: null });
+  $('tocar').disabled = faixas.length === 0; $('voltar').disabled = faixas.length === 0;
+  status(faixas.length ? '' : 'Esta música não tem áudio no pacote.');
+}
+function limparAudio() { faixas.forEach(f => { f.el.pause(); f.fontes.forEach(a => { a.disconnect?.(); a.parent?.remove(a); }); }); faixas = []; }
+function limparClipes() { clipes.forEach(esconderClipe); clipes = []; }
+const mestre = () => faixas[0]?.el;
+const tempoShow = () => (musicaAtual ? musicaAtual.ini + (mestre()?.currentTime || 0) : 0);
+
+async function tocar() {
+  if (listener.context.state !== 'running') await listener.context.resume();
+  const t = mestre().currentTime;
+  await Promise.all(faixas.map(f => { f.el.currentTime = t; return f.el.play().catch(() => {}); }));
+  tocando = true; $('tocar').textContent = 'Pausar';
+}
+function parar() { faixas.forEach(f => f.el.pause()); clipes.forEach(c => c.video?.pause()); tocando = false; $('tocar').textContent = 'Tocar'; }
+function alternar() { tocando ? parar() : tocar(); }
+$('tocar').addEventListener('click', alternar);
+$('voltar').addEventListener('click', () => { const t = Math.max(0, mestre().currentTime - 10); faixas.forEach(f => f.el.currentTime = t); clipes.forEach(esconderClipe); });
+
+// ---------- músicos: vídeo [cor | transparência | profundidade] num plano virado para você
+const shaderClipe = {
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D mapa;
+varying vec2 vUv;
+void main() {
+  vec3 cor = texture2D(mapa, vec2(vUv.x / 3.0, vUv.y)).rgb;
+  float alfa = texture2D(mapa, vec2(vUv.x / 3.0 + 1.0 / 3.0, vUv.y)).r;
+  if (alfa < 0.08) discard;
+  gl_FragColor = vec4(cor, alfa);
+  #include <colorspace_fragment>
+}`,
+};
+async function mostrarClipe(c) {
+  if (c.mesh) return;
+  const v = document.createElement('video');
+  v.src = await urlDe(c.arquivo, 'video/mp4'); v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
+  const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.ShaderMaterial({ ...shaderClipe, uniforms: { mapa: { value: tex } }, transparent: true });
+  const mu = show.musicos[c.nome] || { x: 0, z: 2 };
+  const base = (show.palco_altura ?? 0.8) + (mu.praticavel || 0);
+  const alt = mu.sentado === false ? 1.85 : 1.45;
+  const larg = alt * (c.largura / c.altura);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt), mat);
+  mesh.position.copy(P(mu.x, base + alt / 2, mu.z));
+  scene.add(mesh); c.mesh = mesh; c.video = v;
+  v.currentTime = Math.max(0, tempoShow() - c.ini);
+  if (tocando) v.play().catch(() => {});
+}
+function esconderClipe(c) { if (!c.mesh) return; scene.remove(c.mesh); c.mesh.material.uniforms.mapa.value.dispose(); c.mesh.material.dispose(); c.video.pause(); c.video.removeAttribute('src'); c.mesh = c.video = null; }
+
+// ---------- VR
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+  if (!ok) return; const b = $('vr'); b.classList.remove('esconde');
+  b.addEventListener('click', async () => {
+    try { const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+      renderer.xr.setReferenceSpaceType('local-floor'); await renderer.xr.setSession(s); posicionar();
+      s.addEventListener('end', posicionar);
+    } catch { status('O navegador não liberou o modo VR aqui. Abra o player pelo endereço próprio (veja o plano).'); }
+  });
+}).catch(() => {});
+
+// ---------- laço
+$('ok').addEventListener('click', () => { $('aviso').classList.add('esconde'); listener.context.resume?.(); });
+posicionar();
+const relogio = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = relogio.getDelta(), t = relogio.elapsedTime;
+  if (!renderer.xr.isPresenting) {
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+  velas.forEach((v, i) => { const m = v.material; if (m.emissiveIntensity !== undefined) m.emissiveIntensity = 0.85 + 0.15 * Math.sin(t * 9 + i * 1.7) * Math.sin(t * 3.1 + i); });
+  if (musicaAtual && faixas.length) {
+    const m = mestre(), ts = tempoShow();
+    $('tempo').textContent = `${fmt(m.currentTime)} / ${fmt(m.duration || 0)}`;
+    if (tocando) faixas.slice(1).forEach(f => { if (Math.abs(f.el.currentTime - m.currentTime) > 0.12) f.el.currentTime = m.currentTime; });
+    for (const c of clipes) {
+      const dentro = ts >= c.ini && ts < c.fim;
+      if (dentro && !c.mesh) mostrarClipe(c);
+      else if (!dentro && c.mesh) esconderClipe(c);
+      if (c.mesh) {
+        const alvo = camera.getWorldPosition(new THREE.Vector3()); c.mesh.lookAt(alvo.x, c.mesh.position.y, alvo.z);
+        if (tocando && c.video.paused) c.video.play().catch(() => {});
+        if (!tocando && !c.video.paused) c.video.pause();
+        const esperado = ts - c.ini; if (Math.abs(c.video.currentTime - esperado) > 0.25) c.video.currentTime = esperado;
+      }
+    }
+    if (tocando && m.ended) parar();
+  }
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
