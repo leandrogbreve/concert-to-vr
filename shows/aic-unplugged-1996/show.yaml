@@ -12,31 +12,34 @@ fonte:
   # "arquivos_por_musica": um arquivo por música em 00_rip/, numerado na ordem do show
   # "arquivo_unico": o show inteiro em um arquivo; usar os tempos de "inicio" na setlist
   tipo: arquivo_unico
-  arquivo: 00_rip/show_completo.mp4   # renomeie o arquivo para este nome, ou ajuste aqui
+  arquivo: 00_rip/show_completo.mp4   # 72:53, 1280x720 h264, áudio AAC estéreo ~127 kbps
 
 video:
-  resolucao_saida: 1920x1080
+  resolucao_saida: 1920x1080   # fonte: 1280x720, 29.97 fps, progressivo
   desentrelacar: auto         # detecta se o vídeo é entrelaçado
+  limpeza: leve               # leve ou nenhuma (redução de ruído + nitidez)
   formato_3d: sbs_full        # 3840x1080, lado a lado
-  profundidade_3d: 1.0        # ajustar depois do teste no óculos
+  modelo_profundidade: ZoeD_Any_N
+  divergencia: 2.0            # força do 3D (iw3 --divergence); ajustar no teste
+  convergencia: 0.5           # plano da tela (iw3 --convergence)
 
 # Ordem do DVD. "inicio" = tempo no arquivo (hh:mm:ss) em que a música começa.
 # O fim de cada música é o início da próxima; falas e aplausos entre elas são mantidos.
-# Tempos a preencher com as marcações do usuário.
+# Tempos informados pelo usuário em 27/11/2026, a conferir pelas imagens de início.
 setlist:
-  - { n: 1,  musica: "Nutshell",        inicio: "" }
-  - { n: 2,  musica: "Brother",         inicio: "" }
-  - { n: 3,  musica: "No Excuses",      inicio: "" }
-  - { n: 4,  musica: "Sludge Factory",  inicio: "" }
-  - { n: 5,  musica: "Down in a Hole",  inicio: "" }
-  - { n: 6,  musica: "Angry Chair",     inicio: "" }
-  - { n: 7,  musica: "Rooster",         inicio: "" }
-  - { n: 8,  musica: "Got Me Wrong",    inicio: "" }
-  - { n: 9,  musica: "Heaven Beside You", inicio: "" }
-  - { n: 10, musica: "Would?",          inicio: "" }
-  - { n: 11, musica: "Frogs",           inicio: "" }
-  - { n: 12, musica: "Over Now",        inicio: "" }
-  - { n: 13, musica: "The Killer Is Me", inicio: "" }
+  - { n: 1,  musica: "Nutshell",        inicio: "00:00:00" }
+  - { n: 2,  musica: "Brother",         inicio: "00:04:20" }
+  - { n: 3,  musica: "No Excuses",      inicio: "00:10:00" }
+  - { n: 4,  musica: "Sludge Factory",  inicio: "00:14:50" }
+  - { n: 5,  musica: "Down in a Hole",  inicio: "00:21:15" }
+  - { n: 6,  musica: "Angry Chair",     inicio: "00:27:10" }
+  - { n: 7,  musica: "Rooster",         inicio: "00:33:00" }
+  - { n: 8,  musica: "Got Me Wrong",    inicio: "00:39:20" }
+  - { n: 9,  musica: "Heaven Beside You", inicio: "00:43:50" }
+  - { n: 10, musica: "Would?",          inicio: "00:49:00" }
+  - { n: 11, musica: "Frogs",           inicio: "00:53:10" }
+  - { n: 12, musica: "Over Now",        inicio: "01:00:30" }
+  - { n: 13, musica: "The Killer Is Me", inicio: "01:07:15" }
 
 # Preenchido na Fase 2. Posições em metros: x = esquerda(-)/direita(+) de quem olha,
 # y = altura, z = distância a partir da sua cadeira. A confirmar com imagens do palco.
