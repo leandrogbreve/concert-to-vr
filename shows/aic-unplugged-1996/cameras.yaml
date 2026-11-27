@@ -1,0 +1,58 @@
+# Câmeras do piloto, a partir do 02_tomadas (27/11/2026).
+# Os grupos automáticos (C01...) não são perfeitos: alguns misturam câmeras parecidas.
+# "uso" diz para que cada grupo serve no pipeline.
+
+fonte:
+  observacao: >
+    Vídeo 4:3 dentro de quadro 16:9 (barras pretas nas laterais). Área útil de cerca
+    de 960x720, provavelmente ampliada de definição padrão. Recortar antes de processar.
+
+cameras:
+  C01:
+    nome: frontal (plano médio na altura do palco + planos gerais altos)
+    tempo_s: 2262
+    uso: [seu_lugar, palco, banda]
+    nota: >
+      Mistura duas câmeras. A de plano médio frontal (vocal e guitarra principal,
+      ex. T0012, T0168, T0227, T0249, T0260, T0270) define o seu lugar. Os planos
+      gerais altos (T0235, T0259, T0292, T0299, T0300) mostram o palco inteiro.
+  C02: { nome: close do vocal, tempo_s: 603, uso: [banda] }
+  C03: { nome: close e médio da guitarra principal, tempo_s: 450, uso: [banda] }
+  C04:
+    nome: fundo da plateia e grua (planos abertos do teatro)
+    tempo_s: 338
+    uso: [teatro_360, palco]
+    nota: Mostra plateia, arcos e colunas vermelhas, proscênio (ex. T0141, T0140, T0315, T0352).
+  C05: { nome: baixo e guitarra principal de lado, tempo_s: 208, uso: [banda] }
+  C06:
+    nome: plano geral alto com título da música
+    tempo_s: 107
+    uso: [palco]
+    nota: T0011, T0022, T0037. Bons para a planta, mas com texto sobreposto.
+  C07: { nome: closes de mãos e violões, tempo_s: 94, uso: [] }
+  C08: { nome: bateria (lado e trás), tempo_s: 78, uso: [banda, palco] }
+  C09: { nome: closes atrás de velas, tempo_s: 36, uso: [] }
+  C10: { nome: lateral (baixo em primeiro plano, segunda guitarra), tempo_s: 30, uso: [banda] }
+  C11: { nome: lateral (vocal atrás da guitarra principal), tempo_s: 19, uso: [banda] }
+  C12: { nome: close do baixo, tempo_s: 16, uso: [banda] }
+  C13: { nome: créditos finais, tempo_s: 15, uso: [] }
+  C14: { nome: abertura, plano muito aberto e escuro, tempo_s: 11, uso: [teatro_360] }
+  C15: { nome: baixo e bateria de lado, tempo_s: 9, uso: [banda] }
+
+# Planta aproximada (metros). Origem no centro da borda do palco.
+# x: esquerda(-)/direita(+) vista da plateia; z: para o fundo do palco (+) ou plateia (-).
+# A conferir com o usuário e refinar na reconstrução (Fase 3).
+planta:
+  palco: { largura: 10.0, profundidade: 6.0, altura: 0.8 }
+  musicos:
+    vocal:            { x: -1.0, z: 1.2, sentado: true }
+    guitarra_principal: { x: 1.5, z: 1.4, sentado: true }
+    baixo:            { x: -2.4, z: 2.8, sentado: true }
+    guitarra_2:       { x: -1.0, z: 3.2, sentado: false }
+    bateria:          { x: 1.4, z: 3.8, praticavel: 0.4 }
+  objetos:
+    luminaria_lava_vermelha: { x: 0.2, z: 2.8 }
+    candelabros_altos: fundo e laterais, várias alturas
+    velas_no_piso: espalhadas na frente e entre os músicos
+    piso: tapete escuro com padrão de círculos azulados
+  seu_lugar: { x: 0.2, z: -3.0, altura_olhos: 1.2 }

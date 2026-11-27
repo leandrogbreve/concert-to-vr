@@ -15,12 +15,13 @@ fonte:
   arquivo: 00_rip/show_completo.mp4   # 72:53, 1280x720 h264, áudio AAC estéreo ~127 kbps
 
 video:
-  resolucao_saida: 1920x1080   # fonte: 1280x720, 29.97 fps, progressivo
+  resolucao_saida: 1920x1080   # altura de saída 1080; a largura segue a proporção da área útil (4:3 → 1440)
   desentrelacar: auto         # detecta se o vídeo é entrelaçado
+  recorte: auto               # tira barras pretas; a fonte do piloto é 4:3 dentro de 16:9
   limpeza: leve               # leve ou nenhuma (redução de ruído + nitidez)
   formato_3d: sbs_full        # 3840x1080, lado a lado
   modelo_profundidade: ZoeD_Any_N
-  divergencia: 2.0            # força do 3D (iw3 --divergence); ajustar no teste
+  divergencia: 1.0            # força do 3D (iw3 --divergence); 1.0 escolhida no teste
   convergencia: 0.5           # plano da tela (iw3 --convergence)
 
 # Ordem do DVD. "inicio" = tempo no arquivo (hh:mm:ss) em que a música começa.
