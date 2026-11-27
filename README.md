@@ -10,21 +10,26 @@ Nada pesado roda no computador local. O vídeo do show vai para o Google Drive, 
 
 | Fase | Notebook | Resultado |
 | --- | --- | --- |
-| 0 | `notebooks/00_teste_ambiente.ipynb` | Confirma GPU e acesso ao Drive |
-| 1 | `notebooks/01_video.ipynb` | Cortes por música + 3D/profundidade (iw3) |
+| 0 | `notebooks/00_teste_ambiente.ipynb` | Confirma GPU, Drive e analisa o vídeo de origem |
+| 1 | (sem notebook) | Vídeo em `00_rip/` + ficha `show.yaml` com setlist e tempos |
 | 2 | `notebooks/02_tomadas.ipynb` | Mapa de tomadas: cortes, câmeras, enquadramento, pessoas |
-| 3 | `notebooks/03_palco.ipynb` | Palco 3D reconstruído e texturizado, 360° (`palco.glb`) |
-| 4 | `notebooks/04_banda.ipynb` | Músicos no palco (recortes com volume ou corpos 3D) |
-| 5 | `notebooks/05_audio.ipynb` | Faixas separadas e posicionadas |
-| 6 | `notebooks/06_pacote.ipynb` | Pacote do show para o Quest |
+| 3 | `notebooks/03_palco.ipynb` | Placas limpas, reconstrução (VGGT), palco 3D 180° (`palco.glb`) e prévias |
+| 4 | `notebooks/04_banda.ipynb` | Músicos: recortes com transparência e profundidade (SAM 2) + poses |
+| 5 | `notebooks/05_audio.ipynb` | Faixas separadas (Demucs) e posições no palco |
+| 6 | `notebooks/06_pacote.ipynb` | Pacote `.zip` do show para o player |
+
+## Como testar
+
+- **No Colab:** o `03_palco` mostra a vista do seu lugar ao lado do quadro original e um visualizador 180° (arraste para olhar em volta).
+- **Celular, notebook ou Quest:** abra o player web (página publicada pelo Claude), toque em *Abrir pacote* e escolha o `.zip` gerado pelo `06_pacote`. No celular, mova o aparelho ou arraste; use fones. No Quest, *Entrar em VR*.
 
 ## Estrutura
 
 ```
 notebooks/   notebooks do Colab, um por fase
-scripts/     código Python usado pelos notebooks
+scripts/     scripts usados pelos notebooks (ex.: palco_blender.py)
 shows/       fichas dos shows (show.yaml), uma pasta por show
-app/         app "Player de shows" para o Quest (Unity)
+player/      player web (WebXR) que abre o pacote no celular, no notebook e no Quest
 ```
 
 Os arquivos grandes (vídeos, faixas, cenários) ficam no Google Drive, em `CONCERT-TO-VR/Shows/<show>/`, nunca no repositório.

@@ -7,6 +7,8 @@ fonte:
     Vídeo 4:3 dentro de quadro 16:9 (barras pretas nas laterais). Área útil de cerca
     de 960x720, provavelmente ampliada de definição padrão. Recortar antes de processar.
 
+referencia_lugar: T0249     # tomada frontal usada para comparar com a vista do seu lugar
+
 cameras:
   C01:
     nome: frontal (plano médio na altura do palco + planos gerais altos)
@@ -56,3 +58,41 @@ planta:
     velas_no_piso: espalhadas na frente e entre os músicos
     piso: tapete escuro com padrão de círculos azulados
   seu_lugar: { x: 0.2, z: -3.0, altura_olhos: 1.2 }
+
+# Casca do teatro (aproximada; refinar com a planta técnica e fotos em 03_palco/referencias)
+teatro:
+  largura: 22.0
+  profundidade_plateia: 24.0
+  altura: 14.0
+  folga_fundo: 0.5
+  colunas_fundo: 6
+  velas_piso: 26
+  candelabros: 7
+  balcao: { altura: 5.0, profundidade: 8.0 }
+  primeira_fila_y: -3.0
+  corredor_x: [-0.6, -0.1]
+  filas: 2
+  ocupacao: 0.85
+  campo: 180                 # 180 = só a frente detalhada (mais leve); 360 = teatro completo
+  exposicao: 1.0
+  publico_frente: 0
+
+# Placas limpas projetadas como textura (posição estimada da câmera que fez cada tomada).
+# Refinada pelo Claude comparando a vista renderizada com o quadro original.
+projecao:
+  fov_lugar: 70
+  placas:
+    - arquivo: T0299.png
+      pos: [-1.5, -8.0, 6.0]
+      alvo: [0.3, 3.0, 0.8]
+      fov_h: 44
+      superficies: [palco_tapete, palco_fundo]
+
+# Músicos que aparecem em cada câmera, da esquerda para a direita no quadro (usado pelo 04_banda)
+musicos_por_camera:
+  C01: [vocal, guitarra_principal]
+  C02: [vocal]
+  C03: [guitarra_principal]
+  C05: [baixo, guitarra_principal]
+  C08: [bateria]
+  C12: [baixo]
