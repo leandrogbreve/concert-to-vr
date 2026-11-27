@@ -1,6 +1,6 @@
 # concert-to-vr
 
-Pipeline pessoal para transformar vídeos de shows em ambientes de realidade virtual no Meta Quest.
+Pipeline pessoal para transformar vídeos de shows em ambientes de realidade virtual no Meta Quest: o palco é reconstruído em 3D a partir dos ângulos do vídeo e você assiste sentado na plateia, na posição da câmera frontal.
 
 Plano completo: https://claude.ai/artifact/AzrpSqfSwFp2nbVu5izC6g
 
@@ -11,11 +11,12 @@ Nada pesado roda no computador local. O vídeo do show vai para o Google Drive, 
 | Fase | Notebook | Resultado |
 | --- | --- | --- |
 | 0 | `notebooks/00_teste_ambiente.ipynb` | Confirma GPU e acesso ao Drive |
-| 1 | `notebooks/01_video.ipynb` | Vídeo limpo + versão 3D lado a lado (SBS) |
-| 2 | `notebooks/02_audio.ipynb` | Faixas separadas (voz, violões, baixo, bateria, plateia) |
-| 3 | `notebooks/03_cenario.ipynb` | Palco em `.glb` + imagens de prévia |
-| 4 | `notebooks/04_banda.ipynb` | Recortes dos músicos (opcional) |
-| 5 | `notebooks/05_pacote.ipynb` | Pacote do show para o Quest |
+| 1 | `notebooks/01_video.ipynb` | Cortes por música + 3D/profundidade (iw3) |
+| 2 | `notebooks/02_tomadas.ipynb` | Mapa de tomadas: cortes, câmeras, enquadramento, pessoas |
+| 3 | `notebooks/03_palco.ipynb` | Palco 3D reconstruído e texturizado, 360° (`palco.glb`) |
+| 4 | `notebooks/04_banda.ipynb` | Músicos no palco (recortes com volume ou corpos 3D) |
+| 5 | `notebooks/05_audio.ipynb` | Faixas separadas e posicionadas |
+| 6 | `notebooks/06_pacote.ipynb` | Pacote do show para o Quest |
 
 ## Estrutura
 
