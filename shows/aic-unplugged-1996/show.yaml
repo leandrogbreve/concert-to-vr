@@ -1,0 +1,51 @@
+# Ficha do show: Alice in Chains – MTV Unplugged
+# Pasta no Drive: CONCERT-TO-VR/Shows/aic-unplugged-1996/
+
+show:
+  id: aic-unplugged-1996
+  nome: Alice in Chains – MTV Unplugged
+  data_gravacao: 1996-04-10
+  local: Majestic Theatre, Brooklyn Academy of Music, Nova York
+  sala: teatro_pequeno        # define a reverb no app
+
+fonte:
+  # "arquivos_por_musica": um arquivo por música em 00_rip/, numerado na ordem do show
+  # "arquivo_unico": o show inteiro em um arquivo; usar os tempos de "inicio" na setlist
+  tipo: arquivos_por_musica
+
+video:
+  resolucao_saida: 1920x1080
+  desentrelacar: auto         # detecta se o vídeo é entrelaçado
+  formato_3d: sbs_full        # 3840x1080, lado a lado
+  profundidade_3d: 1.0        # ajustar depois do teste no óculos
+
+# Ordem do DVD. Os nomes dos arquivos em 00_rip/ devem começar com o número.
+# A confirmar com os arquivos que você tiver.
+setlist:
+  - { n: 1,  musica: Nutshell }
+  - { n: 2,  musica: Brother }
+  - { n: 3,  musica: No Excuses }
+  - { n: 4,  musica: Sludge Factory }
+  - { n: 5,  musica: Down in a Hole }
+  - { n: 6,  musica: Angry Chair }
+  - { n: 7,  musica: Rooster }
+  - { n: 8,  musica: Got Me Wrong }
+  - { n: 9,  musica: Heaven Beside You }
+  - { n: 10, musica: Would? }
+  - { n: 11, musica: Frogs }
+  - { n: 12, musica: Over Now }
+  - { n: 13, musica: The Killer Is Me }
+
+# Preenchido na Fase 2. Posições em metros: x = esquerda(-)/direita(+) de quem olha,
+# y = altura, z = distância a partir da sua cadeira. A confirmar com imagens do palco.
+audio: []
+
+transicao:
+  aplausos_entre_musicas_s: 4  # usado quando a fonte é um arquivo por música
+
+cenario:
+  tipo: gerado                # gerado (Blender) ou splat
+  arquivo: 04_cenario/palco.glb
+  altura_camera_m: 1.2
+
+banda: []                     # recortes da Fase 4 (opcional)
