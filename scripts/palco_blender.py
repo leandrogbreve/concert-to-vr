@@ -146,17 +146,34 @@ LIMITE_TRAS = PL['seu_lugar']['z'] - 1.5 if CAMPO == 180 else -T_PROF_PLATEIA
 
 # ---------------------------------------------------------------- materiais
 img_parede = imagem_ruido('parede_desgastada', (0.32, 0.17, 0.12), (0.25, 0.14, 0.10))
-img_tapete = imagem_ruido('tapete', (0.05, 0.06, 0.12), (0.06, 0.08, 0.16), manchas=False)
+def imagem_tapete(nome='tapete_circulos', tam=1024, passo=64):
+    caminho = os.path.join(A.saida, f'{nome}.png')
+    if os.path.exists(caminho):
+        return bpy.data.images.load(caminho)
+    y, x = np.mgrid[0:tam, 0:tam].astype(np.float32)
+    cx, cy = (x % passo) - passo / 2, (y % passo) - passo / 2
+    r = np.hypot(cx, cy)
+    aneis = ((np.abs(r - passo * 0.32) < 2.2) | (r < 3.0)).astype(np.float32)
+    base = np.array([0.03, 0.035, 0.08]); cor = np.array([0.18, 0.24, 0.55])
+    img = base[None, None] + aneis[..., None] * (cor - base)[None, None]
+    img *= (0.85 + 0.15 * np.random.rand(tam, tam))[..., None]
+    im = bpy.data.images.new(nome, tam, tam)
+    im.pixels.foreach_set(np.concatenate([img, np.ones((tam, tam, 1))], 2)[::-1].astype(np.float32).ravel())
+    im.filepath_raw = caminho; im.file_format = 'PNG'; im.save()
+    return im
+
+
+img_tapete = imagem_tapete()
 img_piso = imagem_ruido('piso_plateia', (0.10, 0.07, 0.06), (0.06, 0.04, 0.03), manchas=False)
 M_PAREDE = material('parede', (0.3, 0.16, 0.11), imagem=img_parede)
 M_TAPETE = material('tapete', (0.05, 0.06, 0.12), rug=0.95, imagem=img_tapete)
 M_PISO = material('piso_plateia', (0.1, 0.07, 0.06), imagem=img_piso)
 M_PRETO = material('preto_fosco', (0.015, 0.015, 0.018), rug=1.0)
-M_COLUNA = material('coluna_vermelha', (0.45, 0.05, 0.04), rug=0.6)
+M_COLUNA = material('coluna_vermelha', (0.3, 0.03, 0.03), rug=0.6, emissao=(0.8, 0.06, 0.04), forca=0.35)
 M_METAL = material('metal_escuro', (0.16, 0.16, 0.17), rug=0.35)
 M_VELA = material('vela', (0.95, 0.92, 0.82), emissao=(1.0, 0.75, 0.4), forca=1.5)
 M_CHAMA = material('chama', (1, 0.7, 0.3), emissao=(1.0, 0.6, 0.2), forca=25)
-M_LAVA = material('luminaria_lava', (0.8, 0.05, 0.03), emissao=(1.0, 0.08, 0.04), forca=8)
+M_LAVA = material('luminaria_lava', (0.8, 0.05, 0.03), emissao=(1.0, 0.08, 0.04), forca=2.5)
 M_ASSENTO = material('assento', (0.25, 0.04, 0.04), rug=0.9)
 M_PUBLICO = material('publico', (0.03, 0.03, 0.035), rug=1.0)
 M_MADEIRA = material('madeira', (0.2, 0.12, 0.07), rug=0.7)
@@ -166,14 +183,22 @@ M_PONTO_LUZ = material('ponto_luz', (1, 1, 1), emissao=(0.75, 0.8, 1.0), forca=1
 plataforma = caixa('palco_plataforma', (0, PROF / 2, ALT / 2 - 0.01), (LARG, PROF, ALT - 0.02), M_PRETO)
 tapete = plano_grade('palco_tapete', LARG, PROF, 48, 30, (0, PROF / 2, ALT))
 tapete.data.materials.append(M_TAPETE)
+for d in tapete.data.uv_layers.active.data:  # ~1,2 m por repetição do padrão
+    d.uv = (d.uv[0] * LARG / 1.2, d.uv[1] * PROF / 1.2)
 parede_fundo = plano_grade('palco_fundo', T_LARG, T_ALT, 48, 30, (0, FUNDO_Y, T_ALT / 2), rot=(math.radians(90), 0, 0))
 parede_fundo.data.materials.append(M_PAREDE)
 
 # colunas vermelhas e pontos de luz no fundo
-n_col = TEATRO.get('colunas_fundo', 6)
+n_col = TEATRO.get('colunas_fundo', 4)
 for i in range(n_col):
     x = -LARG / 2 + LARG * (i + 0.5) / n_col
-    caixa(f'coluna_{i}', (x, FUNDO_Y - 0.15, T_ALT * 0.35), (0.45, 0.3, T_ALT * 0.7), M_COLUNA)
+    caixa(f'coluna_{i}', (x, FUNDO_Y - 0.15, T_ALT * 0.35), (0.22, 0.15, T_ALT * 0.7), M_COLUNA)
+M_BOLHA = material('bolha_luz', (0.3, 0.35, 0.6), emissao=(0.35, 0.45, 1.0), forca=0.9)
+for i in range(TEATRO.get('bolhas_fundo', 14)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=random.uniform(0.15, 0.35),
+                                         location=(random.uniform(-LARG / 2, LARG / 2), FUNDO_Y - 0.3, random.uniform(ALT + 2.0, T_ALT * 0.55)))
+    bpy.context.active_object.data.materials.append(M_BOLHA)
+    bpy.context.active_object.name = f'bolha_{i}'
 for i in range(60):
     x = random.uniform(-LARG / 2, LARG / 2)
     z = random.uniform(ALT + 1.5, T_ALT * 0.65)
@@ -196,23 +221,25 @@ for nome, m in mus.items():
     vazio.empty_display_type = 'PLAIN_AXES'
     cena.collection.objects.link(vazio)
     if m.get('sentado', True) and nome != 'bateria':
-        cilindro(f'banco_{nome}', (m['x'], m['z'] + 0.25, base + 0.37), 0.18, 0.74, M_MADEIRA)
+        # banquinho: assento redondo + coluna fina
+        cilindro(f'banco_assento_{nome}', (m['x'], m['z'] + 0.25, base + 0.68), 0.19, 0.05, M_METAL)
+        cilindro(f'banco_coluna_{nome}', (m['x'], m['z'] + 0.25, base + 0.34), 0.025, 0.68, M_METAL, 8)
     if nome != 'bateria':
         # estante de partitura à frente do músico
         cilindro(f'estante_{nome}', (m['x'] + 0.1, m['z'] - 0.55, base + 0.55), 0.012, 1.1, M_METAL, 8)
-        caixa(f'estante_topo_{nome}', (m['x'] + 0.1, m['z'] - 0.58, base + 1.05), (0.42, 0.015, 0.28), M_METAL)
+        caixa(f'estante_topo_{nome}', (m['x'] + 0.1, m['z'] - 0.58, base + 0.98), (0.36, 0.012, 0.24), M_PRETO)
 
-# luminária de lava
+# luminárias de lava (uma ou várias)
 obj = PL.get('objetos', {})
-if isinstance(obj.get('luminaria_lava_vermelha'), dict):
-    l = obj['luminaria_lava_vermelha']
-    cilindro('luminaria_base', (l['x'], l['z'], ALT + 0.15), 0.12, 0.3, M_METAL)
-    cilindro('luminaria_lava', (l['x'], l['z'], ALT + 0.55), 0.1, 0.5, M_LAVA)
+lavas = obj.get('luminarias_lava') or ([obj['luminaria_lava_vermelha']] if isinstance(obj.get('luminaria_lava_vermelha'), dict) else [])
+for i, l in enumerate(lavas):
+    cilindro(f'luminaria_base_{i}', (l['x'], l['z'], ALT + 0.15), 0.12, 0.3, M_METAL)
+    cilindro(f'luminaria_lava_{i}', (l['x'], l['z'], ALT + 0.55), 0.1, 0.5, M_LAVA)
     bpy.ops.object.light_add(type='POINT', location=(l['x'], l['z'], ALT + 0.6))
     luz = bpy.context.active_object
     luz.data.color = (1, 0.1, 0.05)
     luz.data.energy = 30
-    luz.name = 'luz_lava'
+    luz.name = f'luz_lava_{i}'
 
 # velas e candelabros
 velas = []
