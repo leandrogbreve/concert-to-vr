@@ -32,7 +32,8 @@ def args():
     p.add_argument('--saida', required=True)
     p.add_argument('--render', default='lugar,panorama')
     p.add_argument('--amostras', type=int, default=24)
-    p.add_argument('--largura_panorama', type=int, default=2048)
+    p.add_argument('--largura_panorama', type=int, default=1536)
+    p.add_argument('--gpu', action='store_true', help='renderiza na GPU (CUDA/OptiX) se houver')
     return p.parse_args(argv)
 
 
@@ -44,6 +45,15 @@ TEATRO = CFG.get('teatro', {})
 PROJ = CFG.get('projecao', {})
 random.seed(7)
 np.random.seed(7)
+import time
+_t0 = time.time()
+
+
+def etapa(msg):
+    print(f'[{time.time() - _t0:6.0f}s] {msg}', flush=True)
+
+
+etapa('Montando a cena')
 
 # ---------------------------------------------------------------- cena limpa
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -360,6 +370,7 @@ for k, pj in enumerate(PROJ.get('placas', [])):
             print(f'Projeção {pj["arquivo"]} em {alvo}: {n} faces')
 
 # ---------------------------------------------------------------- exportar
+etapa('Exportando palco.glb')
 caminho_glb = os.path.join(A.saida, 'palco.glb')
 bpy.ops.export_scene.gltf(filepath=caminho_glb, export_format='GLB', export_lights=True, export_cameras=True,
                           export_yup=True, export_apply=True)
@@ -368,6 +379,26 @@ print('Exportado:', caminho_glb)
 # ---------------------------------------------------------------- renders de prévia
 cena.render.engine = 'CYCLES'
 cena.cycles.device = 'CPU'
+if A.gpu:
+    try:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        for tipo in ('OPTIX', 'CUDA'):
+            try:
+                prefs.compute_device_type = tipo
+            except TypeError:
+                continue
+            prefs.get_devices()
+            gpus = [d for d in prefs.devices if d.type == tipo]
+            if gpus:
+                for d in prefs.devices:
+                    d.use = d.type == tipo
+                cena.cycles.device = 'GPU'
+                etapa(f'Render na GPU ({tipo}: {gpus[0].name})')
+                break
+    except Exception as e:
+        etapa(f'GPU indisponível, render na CPU ({e})')
+if cena.cycles.device == 'CPU':
+    etapa('Render na CPU (mais lento)')
 cena.cycles.samples = A.amostras
 cena.cycles.use_denoising = True
 cena.view_settings.view_transform = 'Standard'
@@ -382,6 +413,7 @@ if 'lugar' in renders:
     cena.camera = cam_lugar
     cena.render.resolution_x, cena.render.resolution_y = 1280, 720
     cena.render.filepath = os.path.join(A.saida, 'vista_lugar.jpg')
+    etapa(f'Renderizando a vista do seu lugar ({A.amostras} amostras)')
     bpy.ops.render.render(write_still=True)
     print('Render:', cena.render.filepath)
 if 'panorama' in renders:
@@ -395,5 +427,11 @@ if 'panorama' in renders:
         cena.render.resolution_x, cena.render.resolution_y = A.largura_panorama, A.largura_panorama // 2
     cena.camera = pano
     cena.render.filepath = os.path.join(A.saida, f'panorama_{CAMPO}.jpg')
+    etapa(f'Renderizando o panorama {CAMPO}° ({cena.render.resolution_x}x{cena.render.resolution_y})')
     bpy.ops.render.render(write_still=True)
     print('Render:', cena.render.filepath)
+
+etapa('Pronto')
+# o módulo bpy às vezes falha ao fechar o Python (falha de segmentação depois de tudo salvo); saímos direto
+sys.stdout.flush()
+os._exit(0)
